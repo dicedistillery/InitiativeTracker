@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Initiative Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f1014;
+            --surface-color: #1a1c23;
+            --surface-hover: #23252e;
+            --surface-light: #2a2d38;
+            --primary: #d93838;
+            --primary-hover: #b82c2c;
+            --player-color: #3b82f6;
+            --player-color-hover: #2563eb;
+            --monster-color: #ef4444;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --border-light: #475569;
+            --active-glow: rgba(217, 56, 56, 0.4);
+            --health-green: #22c55e;
+            --health-yellow: #eab308;
+            --health-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(217, 56, 56, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(30, 41, 59, 0.5) 0%, transparent 50%);
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Cinzel', serif;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .app-layout {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 2rem;
+        }
+
+        /* Responsive Layout */
+        @media (max-width: 1024px) {
+            .app-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            background: rgba(26, 28, 35, 0.4);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            max-height: calc(100vh - 4rem);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-size: 1.75rem;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            letter-spacing: 1px;
+            background: linear-gradient(to right, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        button {
+            background-color: var(--surface-color);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background-color: var(--surface-hover);
+            border-color: var(--border-light);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(217, 56, 56, 0.2);
+        }
+
+        button.primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.player-btn {
+            background-color: var(--player-color);
+            border-color: var(--player-color);
+            color: white;
+        }
+
+        button.player-btn:hover {
+            background-color: var(--player-color-hover);
+        }
+
+        button.ghost {
+            background: transparent;
+            border-color: transparent;
+            color: var(--text-muted);
+        }
+
+        button.ghost:hover {
+            color: var(--primary);
+            background: rgba(217, 56, 56, 0.1);
+        }
+
+        button.icon-only {
+            padding: 0.5rem;
+        }
+
+        .scrollable-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-right: 0.5rem;
+        }
+
+        .scrollable-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollable-list::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+        }
+
+        .scrollable-list::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+            border-radius: 4px;
+        }
+
+        /* Combatant Cards */
+        .combatant {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .combatant.player {
+            border-left: 4px solid var(--player-color);
+        }
+
+        .combatant.monster {
+            border-left: 4px solid var(--monster-color);
+        }
+
+        .combatant.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 1px var(--primary), 0 0 15px var(--active-glow);
+            transform: scale(1.01);
+            z-index: 10;
+        }
+
+        .combatant-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        /* Editable Initiative Badge */
+        .initiative-input-wrapper {
+            position: relative;
+            width: 3.5rem;
+            height: 3.5rem;
+            flex-shrink: 0;
+        }
+
+        .initiative-badge-input {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            font-family: 'Cinzel', serif;
+            color: var(--text-main);
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+        }
+
+        .initiative-badge-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: rgba(217, 56, 56, 0.05);
+        }
+
+        .combatant.active .initiative-badge-input {
+            background-color: rgba(217, 56, 56, 0.1);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .initiative-input-wrapper::after {
+            content: 'EDIT';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.6rem;
+            background: var(--border);
+            padding: 2px 6px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .initiative-input-wrapper:hover::after {
+            opacity: 1;
+        }
+
+        .details {
+            flex-grow: 1;
+        }
+
+        .details h3 {
+            font-size: 1.15rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .badge {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+
+        .badge.player {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+
+        .badge.monster {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        /* Health Bar */
+        .hp-bar-container {
+            width: 100%;
+            max-width: 180px;
+            height: 6px;
+            background-color: var(--bg-color);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .hp-bar {
+            height: 100%;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .health-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .hp-display {
+            font-family: monospace;
+            font-size: 1rem;
+            width: 4.5rem;
+            text-align: right;
+            padding-right: 0.5rem;
+        }
+
+        .hp-input {
+            width: 3.5rem;
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.35rem;
+            border-radius: 4px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+
+        .hp-input::-webkit-outer-spin-button,
+        .hp-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .health-btn {
+            padding: 0;
+            height: 32px;
+            width: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .health-btn.damage {
+            color: var(--health-red);
+        }
+
+        .health-btn.damage:hover {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-color: var(--health-red);
+        }
+
+        .health-btn.heal {
+            color: var(--health-green);
+        }
+
+        .health-btn.heal:hover {
+            background-color: rgba(34, 197, 94, 0.1);
+            border-color: var(--health-green);
+        }
+
+        .actions {
+            margin-left: 1rem;
+        }
+
+        /* Roster Item */
+        .roster-item {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .roster-item:hover {
+            border-color: var(--border-light);
+            background-color: var(--surface-hover);
+        }
+
+        .roster-item.player {
+            border-left: 3px solid var(--player-color);
+        }
+
+        .roster-item.monster {
+            border-left: 3px solid var(--monster-color);
+        }
+
+        .roster-info h4 {
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+
+        .roster-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .roster-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+            transform: scale(0.95);
+            transition: transform 0.2s ease;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(217, 56, 56, 0.2);
+        }
+
+        /* Type Toggle */
+        .type-toggle {
+            display: flex;
+            background: var(--bg-color);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .type-toggle label {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem;
+            margin: 0;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .type-toggle input {
+            display: none;
+        }
+
+        .type-toggle input[value="player"]:checked+label {
+            background: var(--player-color);
+            color: white;
+        }
+
+        .type-toggle input[value="monster"]:checked+label {
+            background: var(--monster-color);
+            color: white;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            margin-bottom: 1rem;
+            color: var(--border-light);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-layout">
+        <!-- Active Encounter Tracker -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Active Encounter</h2>
+                </div>
+                <div class="controls">
+                    <button id="btn-end-combat" title="Removes monsters, resetting players to Init=0">
+                        End Combat
+                    </button>
+                    <button id="btn-next" class="primary">
+                        Next Turn
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="scrollable-list" id="tracker-list">
+                <!-- Active combatants injected here -->
+            </div>
+        </div>
+
+        <!-- Roster / Library -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title" style="font-size: 1.5rem">Roster</h2>
+                <div class="controls">
+                    <button id="btn-add-roster" class="player-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="scrollable-list" id="roster-list">
+                <!-- Roster entities injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Entity Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h2>Save to Roster</h2>
+            <form id="add-form">
+                <div class="form-group">
+                    <div class="type-toggle">
+                        <input type="radio" id="type-player" name="entityType" value="player" checked>
+                        <label for="type-player">Player</label>
+
+                        <input type="radio" id="type-monster" name="entityType" value="monster">
+                        <label for="type-monster">Monster</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" required autocomplete="off" placeholder="e.g. Valerius">
+                </div>
+                <div class="form-group">
+                    <label for="hp">Max HP</label>
+                    <input type="number" id="hp" required placeholder="45" min="1">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="ghost" id="btn-cancel">Cancel</button>
+                    <button type="submit" class="primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let combatants = JSON.parse(localStorage.getItem('dnd-initiative')) || [];
+        let roster = JSON.parse(localStorage.getItem('dnd-roster')) || [];
+        let activeIndex = parseInt(localStorage.getItem('dnd-active-index'), 10) || 0;
+
+        // Elements
+        const trackerListEl = document.getElementById('tracker-list');
+        const rosterListEl = document.getElementById('roster-list');
+
+        const modal = document.getElementById('modal');
+        const form = document.getElementById('add-form');
+        const btnAddRoster = document.getElementById('btn-add-roster');
+        const btnCancel = document.getElementById('btn-cancel');
+        const btnNext = document.getElementById('btn-next');
+        const btnEndCombat = document.getElementById('btn-end-combat');
+
+        // Initial Render
+        render();
+
+        // ---------------- Event Listeners for Roster Modal ---------------- //
+        btnAddRoster.addEventListener('click', () => {
+            modal.classList.add('active');
+            document.getElementById('name').focus();
+        });
+
+        btnCancel.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const maxHp = parseInt(document.getElementById('hp').value, 10);
+            const type = document.querySelector('input[name="entityType"]:checked').value;
+
+            const newEntity = {
+                id: crypto.randomUUID(),
+                name,
+                maxHp,
+                type
+            };
+
+            roster.push(newEntity);
+            saveState();
+            render();
+            closeModal();
+        });
+
+        // ---------------- Event Listeners for Tracker ---------------- //
+        btnNext.addEventListener('click', () => {
+            if (combatants.length === 0) return;
+            activeIndex = (activeIndex + 1) % combatants.length;
+            saveState();
+            render();
+        });
+
+        btnEndCombat.addEventListener('click', () => {
+            if (confirm("End combat? This will remove all monsters and reset player initiatives.")) {
+                // Keep only players
+                combatants = combatants.filter(c => c.type === 'player');
+                // Reset their initiative
+                combatants.forEach(c => c.initiative = 0);
+
+                activeIndex = 0;
+                sortCombatants(); // Will sort by name if init is 0
+                saveState();
+                render();
+            }
+        });
+
+        // ---------------- Core Logic & Rendering ---------------- //
+        function closeModal() {
+            modal.classList.remove('active');
+            form.reset();
+        }
+
+        function sortCombatants() {
+            // Remember who is currently active by ID
+            let activeId = null;
+            if (combatants.length > 0 && activeIndex >= 0 && activeIndex < combatants.length) {
+                activeId = combatants[activeIndex].id;
+            }
+
+            // Sort by initiative (descending), then by Name (alphabetical) for ties
+            combatants.sort((a, b) => {
+                if (b.initiative !== a.initiative) return b.initiative - a.initiative;
+                return a.name.localeCompare(b.name);
+            });
+
+            // Re-find the active index
+            if (activeId) {
+                activeIndex = combatants.findIndex(c => c.id === activeId);
+                if (activeIndex === -1) activeIndex = 0;
+            } else {
+                activeIndex = 0;
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('dnd-initiative', JSON.stringify(combatants));
+            localStorage.setItem('dnd-roster', JSON.stringify(roster));
+            localStorage.setItem('dnd-active-index', activeIndex.toString());
+        }
+
+        // ---------- Global Methods for Inline Handlers ---------- //
+        window.addToTracker = function (rosterId) {
+            const template = roster.find(r => r.id === rosterId);
+            if (!template) return;
+
+            // Generate a fresh unique ID for this instance in combat
+            // Enables adding multiple of the same monster!
+            const combatant = {
+                id: crypto.randomUUID(),
+                rosterId: template.id,
+                name: template.name,
+                maxHp: template.maxHp,
+                hp: template.maxHp,
+                type: template.type,
+                initiative: 0
+            };
+
+            combatants.push(combatant);
+            sortCombatants();
+            saveState();
+            render();
+
+            // Find the input field for the newly added combatant to focus it
+            setTimeout(() => {
+                const input = document.querySelector(`.initiative-badge-input[data-id="${combatant.id}"]`);
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }, 50);
+        };
+
+        window.removeFromRoster = function (rosterId) {
+            if (confirm("Delete this from Roster?")) {
+                roster = roster.filter(r => r.id !== rosterId);
+                saveState();
+                render();
+            }
+        };
+
+        window.updateInitiative = function (id, inputElement) {
+            let val = parseInt(inputElement.value, 10);
+            if (isNaN(val)) val = 0;
+
+            const c = combatants.find(c => c.id === id);
+            if (c && c.initiative !== val) {
+                c.initiative = val;
+                sortCombatants();
+                saveState();
+                render(); // This will blur the input since DOM is rebuilt, which is fine
+            }
+        };
+
+        window.modifyHp = function (id, multiplier) {
+            const input = document.querySelector(`.hp-input[data-id="${id}"]`);
+            let amount = parseInt(input.value, 10);
+            if (isNaN(amount) || amount <= 0) amount = 1;
+
+            const c = combatants.find(c => c.id === id);
+            if (c) {
+                c.hp += (amount * multiplier);
+                if (c.hp > c.maxHp) c.hp = c.maxHp;
+                saveState();
+                render();
+            }
+        };
+
+        window.removeCombatant = function (id) {
+            if (confirm("Remove from active encounter?")) {
+                const index = combatants.findIndex(c => c.id === id);
+                if (index !== -1) {
+                    combatants.splice(index, 1);
+                    if (activeIndex >= combatants.length) activeIndex = Math.max(0, combatants.length - 1);
+                    else if (index < activeIndex) activeIndex--;
+                    saveState();
+                    render();
+                }
+            }
+        };
+
+        function escapeHtml(unsafe) {
+            return unsafe.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        // ---------- Render Functions ---------- //
+        function render() {
+            renderRoster();
+            renderTracker();
+        }
+
+        function renderRoster() {
+            if (roster.length === 0) {
+                rosterListEl.innerHTML = `
+                    <div class="empty-state">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4v16m8-8H4"/></svg>
+                        <p style="font-size:0.9rem">Roster is empty. Add players or monsters here.</p>
+                    </div>`;
+                return;
+            }
+
+            // Sort Roster: Players first, then alphabetically
+            const sortedRoster = [...roster].sort((a, b) => {
+                if (a.type !== b.type) return a.type === 'player' ? -1 : 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            rosterListEl.innerHTML = sortedRoster.map(r => `
+                <div class="roster-item ${r.type}">
+                    <div class="roster-info">
+                        <h4>${escapeHtml(r.name)}</h4>
+                        <div class="roster-meta">
+                            ${r.type === 'player' ? 'Player' : 'Monster'} • ${r.maxHp} HP
+                        </div>
+                    </div>
+                    <div class="roster-actions">
+                        <button class="primary icon-only" onclick="addToTracker('${r.id}')" title="Add to Encounter">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        </button>
+                        <button class="ghost icon-only" onclick="removeFromRoster('${r.id}')" title="Delete">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getHpColorClass(current, max) {
+            const ratio = current / max;
+            if (ratio > 0.5) return 'var(--health-green)';
+            if (ratio > 0.25) return 'var(--health-yellow)';
+            return 'var(--health-red)';
+        }
+
+        function renderTracker() {
+            if (combatants.length === 0) {
+                trackerListEl.innerHTML = `
+                    <div class="empty-state">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--border-light)" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        <p>No active combat.</p>
+                        <p style="font-size:0.85rem; margin-top:0.5rem">Click the [+] button on the roster to add actors.</p>
+                    </div>`;
+                return;
+            }
+
+            trackerListEl.innerHTML = combatants.map((c, index) => {
+                const isActive = index === activeIndex;
+                const hpPercent = Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100));
+                const hpColor = getHpColorClass(c.hp, c.maxHp);
+
+                return `
+                <div class="combatant ${c.type} ${isActive ? 'active' : ''}">
+                    <div class="combatant-info">
+                        <div class="initiative-input-wrapper">
+                            <input type="number" 
+                                class="initiative-badge-input" 
+                                value="${c.initiative}" 
+                                data-id="${c.id}"
+                                onchange="updateInitiative('${c.id}', this)"
+                                onfocus="this.select()"
+                                title="Edit Initiative">
+                        </div>
+                        <div class="details">
+                            <h3>
+                                ${escapeHtml(c.name)}
+                                <span class="badge ${c.type}">${c.type}</span>
+                            </h3>
+                            <div class="hp-bar-container">
+                                <div class="hp-bar" style="width: ${hpPercent}%; background-color: ${hpColor}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="health-controls">
+                        <span class="hp-display">${c.hp} / ${c.maxHp}</span>
+                        <input type="number" class="hp-input" placeholder="0" data-id="${c.id}" min="0">
+                        <button class="health-btn damage" onclick="modifyHp('${c.id}', -1)" title="Damage">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        </button>
+                        <button class="health-btn heal" onclick="modifyHp('${c.id}', 1)" title="Heal">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        </button>
+                    </div>
+
+                    <div class="actions">
+                        <button class="ghost icon-only" onclick="removeCombatant('${c.id}')" title="Remove from combat">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+
+</html>
