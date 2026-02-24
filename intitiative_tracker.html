@@ -652,6 +652,7 @@
         let combatants = JSON.parse(localStorage.getItem('dnd-initiative')) || [];
         let roster = JSON.parse(localStorage.getItem('dnd-roster')) || [];
         let activeIndex = parseInt(localStorage.getItem('dnd-active-index'), 10) || 0;
+        let editingRosterId = null;
 
         // Elements
         const trackerListEl = document.getElementById('tracker-list');
@@ -669,6 +670,8 @@
 
         // ---------------- Event Listeners for Roster Modal ---------------- //
         btnAddRoster.addEventListener('click', () => {
+            editingRosterId = null;
+            document.querySelector('#modal h2').textContent = 'Save to Roster';
             modal.classList.add('active');
             document.getElementById('name').focus();
         });
@@ -683,14 +686,33 @@
             const maxHp = parseInt(document.getElementById('hp').value, 10);
             const type = document.querySelector('input[name="entityType"]:checked').value;
 
-            const newEntity = {
-                id: crypto.randomUUID(),
-                name,
-                maxHp,
-                type
-            };
+            if (editingRosterId) {
+                const entity = roster.find(r => r.id === editingRosterId);
+                if (entity) {
+                    entity.name = name;
+                    entity.maxHp = maxHp;
+                    entity.type = type;
 
-            roster.push(newEntity);
+                    // Update any existing combatants in the active encounter based on this roster item
+                    combatants.forEach(c => {
+                        if (c.rosterId === editingRosterId) {
+                            c.name = c.suffix ? `${name} ${c.suffix}` : name;
+                            c.maxHp = maxHp;
+                            c.type = type;
+                            if (c.hp > maxHp) c.hp = maxHp; // Cap current HP to new max HP
+                        }
+                    });
+                }
+            } else {
+                const newEntity = {
+                    id: crypto.randomUUID(),
+                    name,
+                    maxHp,
+                    type
+                };
+                roster.push(newEntity);
+            }
+
             saveState();
             render();
             closeModal();
@@ -722,6 +744,7 @@
         function closeModal() {
             modal.classList.remove('active');
             form.reset();
+            editingRosterId = null;
         }
 
         function sortCombatants() {
@@ -757,12 +780,45 @@
             const template = roster.find(r => r.id === rosterId);
             if (!template) return;
 
+            const existingOfType = combatants.filter(c => c.rosterId === rosterId);
+            let suffix = '';
+
+            if (existingOfType.length > 0) {
+                if (template.type === 'monster') {
+                    if (existingOfType.length === 1 && !existingOfType[0].suffix) {
+                        existingOfType[0].suffix = 'A';
+                        existingOfType[0].name = `${template.name} A`;
+                    }
+                    const usedSuffixes = existingOfType.map(c => c.suffix).filter(Boolean);
+                    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                    for (let char of letters) {
+                        if (!usedSuffixes.includes(char)) {
+                            suffix = char;
+                            break;
+                        }
+                    }
+                    if (!suffix) suffix = 'Z';
+                } else {
+                    if (existingOfType.length === 1 && !existingOfType[0].suffix) {
+                        existingOfType[0].suffix = '1';
+                        existingOfType[0].name = `${template.name} 1`;
+                    }
+                    const usedSuffixes = existingOfType.map(c => parseInt(c.suffix)).filter(n => !isNaN(n));
+                    let nextNum = 1;
+                    while (usedSuffixes.includes(nextNum)) {
+                        nextNum++;
+                    }
+                    suffix = nextNum.toString();
+                }
+            }
+
             // Generate a fresh unique ID for this instance in combat
             // Enables adding multiple of the same monster!
             const combatant = {
                 id: crypto.randomUUID(),
                 rosterId: template.id,
-                name: template.name,
+                name: suffix ? `${template.name} ${suffix}` : template.name,
+                suffix: suffix,
                 maxHp: template.maxHp,
                 hp: template.maxHp,
                 type: template.type,
@@ -790,6 +846,26 @@
                 saveState();
                 render();
             }
+        };
+
+        window.editRoster = function (rosterId) {
+            const entity = roster.find(r => r.id === rosterId);
+            if (!entity) return;
+
+            editingRosterId = rosterId;
+            document.querySelector('#modal h2').textContent = 'Edit Roster Entry';
+
+            document.getElementById('name').value = entity.name;
+            document.getElementById('hp').value = entity.maxHp;
+
+            if (entity.type === 'player') {
+                document.getElementById('type-player').checked = true;
+            } else {
+                document.getElementById('type-monster').checked = true;
+            }
+
+            modal.classList.add('active');
+            document.getElementById('name').focus();
         };
 
         window.updateInitiative = function (id, inputElement) {
@@ -872,6 +948,9 @@
                     <div class="roster-actions">
                         <button class="primary icon-only" onclick="addToTracker('${r.id}')" title="Add to Encounter">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        </button>
+                        <button class="ghost icon-only" onclick="editRoster('${r.id}')" title="Edit">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                         </button>
                         <button class="ghost icon-only" onclick="removeFromRoster('${r.id}')" title="Delete">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
