@@ -649,8 +649,18 @@
 
     <script>
         // State
-        let combatants = JSON.parse(localStorage.getItem('dnd-initiative')) || [];
-        let roster = JSON.parse(localStorage.getItem('dnd-roster')) || [];
+        function loadJson(key, fallback) {
+            try {
+                const value = localStorage.getItem(key);
+                return value ? JSON.parse(value) : fallback;
+            } catch (error) {
+                console.warn(`Ignoring invalid saved data for ${key}.`, error);
+                return fallback;
+            }
+        }
+
+        let combatants = loadJson('dnd-initiative', []);
+        let roster = loadJson('dnd-roster', []);
         let activeIndex = parseInt(localStorage.getItem('dnd-active-index'), 10) || 0;
         let editingRosterId = null;
 
@@ -685,6 +695,11 @@
             const name = document.getElementById('name').value.trim();
             const maxHp = parseInt(document.getElementById('hp').value, 10);
             const type = document.querySelector('input[name="entityType"]:checked').value;
+
+            if (!name || Number.isNaN(maxHp) || maxHp < 1) {
+                alert('Please enter a name and a Max HP value of at least 1.');
+                return;
+            }
 
             if (editingRosterId) {
                 const entity = roster.find(r => r.id === editingRosterId);
@@ -890,6 +905,7 @@
             if (c) {
                 c.hp += (amount * multiplier);
                 if (c.hp > c.maxHp) c.hp = c.maxHp;
+                if (c.hp < 0) c.hp = 0;
                 saveState();
                 render();
             }
@@ -912,7 +928,9 @@
             return unsafe.toString()
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
+                .replace(/>/g, "&gt;")
+                .replace(/\"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
 
         // ---------- Render Functions ---------- //
